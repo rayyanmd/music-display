@@ -3,7 +3,7 @@ import Foundation
 import HelperCore
 
 /// Reads Spotify's now-playing state and sends it playback commands. Never launches Spotify.
-@MainActor final class SpotifySource {
+@MainActor final class SpotifySource: PlaybackSource {
   nonisolated static let bundleId = "com.spotify.client"
   nonisolated static let notificationName = Notification.Name("com.spotify.client.PlaybackStateChanged")
   static let pollInterval: TimeInterval = 2
@@ -39,6 +39,16 @@ import HelperCore
       }
     }
     refresh(fallback: nil)
+  }
+
+  func stop() {
+    let dnc = DistributedNotificationCenter.default()
+    let ws = NSWorkspace.shared.notificationCenter
+    // Observers were registered on dnc (first) and ws (second).
+    for (i, o) in observers.enumerated() { (i == 0 ? dnc : ws).removeObserver(o) }
+    observers.removeAll()
+    pollTimer?.invalidate()
+    pollTimer = nil
   }
 
   /// Query Spotify via AppleScript (gives artwork URL and exact position); fall back to the notification.
