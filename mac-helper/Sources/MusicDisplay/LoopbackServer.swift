@@ -8,6 +8,7 @@ final class LoopbackServer: @unchecked Sendable {
   private let queue = DispatchQueue(label: "MusicDisplay.LoopbackServer")
   private var listener: NWListener?
   private var continuation: CheckedContinuation<String?, Never>?
+  private var cancelled = false
 
   /// Returns the request target (e.g. `/callback?code=…&state=…`) of the first `/callback`
   /// request, or nil on timeout or bind failure. The listener is always cancelled before returning.
@@ -15,15 +16,22 @@ final class LoopbackServer: @unchecked Sendable {
     await withCheckedContinuation { (cont: CheckedContinuation<String?, Never>) in
       queue.async {
         self.continuation = cont
-        self.start(timeout: timeout)
+        if self.cancelled { self.finish(nil) } else { self.start(timeout: timeout) }
       }
+    }
+  }
+
+  /// Ends a pending (or future) wait with nil and releases the port.
+  func cancel() {
+    queue.async {
+      self.cancelled = true
+      self.finish(nil)
     }
   }
 
   private func start(timeout: TimeInterval) {
     let params = NWParameters.tcp
     params.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: WebAPIConfig.port)!)
-    params.allowLocalEndpointReuse = true
     guard let l = try? NWListener(using: params) else {
       finish(nil)
       return

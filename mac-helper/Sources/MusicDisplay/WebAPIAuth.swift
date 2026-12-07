@@ -22,6 +22,7 @@ final class WebAPIAuth: ObservableObject {
   private var cachedToken: String?
   private var expiry = Date.distantPast
   private var refreshTask: Task<String?, Never>?
+  private var loopback: LoopbackServer?
   private var generation = 0  // bumped on sign-out so in-flight work is discarded
 
   init() {
@@ -45,6 +46,8 @@ final class WebAPIAuth: ObservableObject {
 
   func signOut() {
     generation += 1
+    loopback?.cancel()
+    loopback = nil
     refreshTask?.cancel()
     refreshTask = nil
     cachedToken = nil
@@ -56,7 +59,9 @@ final class WebAPIAuth: ObservableObject {
   func signIn() async {
     let id = clientId
     guard !id.isEmpty else { state = .noClientId; return }
-    guard state != .signingIn else { return }
+    // A new sign-in supersedes any abandoned one: stop its listener and discard its result.
+    loopback?.cancel()
+    generation += 1
     state = .signingIn
     let gen = generation
 
@@ -65,9 +70,11 @@ final class WebAPIAuth: ObservableObject {
     let url = WebAPIConfig.authorizeURL(clientId: id, challenge: PKCE.challenge(for: verifier), state: oauthState)
 
     let server = LoopbackServer()
+    loopback = server
     let waiting = Task { await server.waitForCallback(timeout: 300) }
     NSWorkspace.shared.open(url)
     let target = await waiting.value
+    if gen == generation { loopback = nil }
 
     var code: String?
     if let target, case .code(let c) = WebAPIConfig.parseCallback(path: target, expectedState: oauthState) { code = c }
