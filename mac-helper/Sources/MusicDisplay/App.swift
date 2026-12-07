@@ -10,6 +10,20 @@ struct MusicDisplayApp: App {
       Text(coordinator.status)
       Text(coordinator.nowPlaying)
       Divider()
+      Picker("Source", selection: $coordinator.source) {
+        Text("Spotify app").tag(Coordinator.SourceKind.app)
+        Text("Spotify Web API").tag(Coordinator.SourceKind.webapi)
+      }
+      .pickerStyle(.menu)
+      if coordinator.source == .webapi {
+        Text(coordinator.webStatus)
+        Button(coordinator.authButtonTitle) {
+          coordinator.signInOrOut()
+        }
+        .disabled(coordinator.authState == .noClientId)
+      }
+      Button("Set Spotify Client ID…") { coordinator.promptClientId() }
+      Divider()
       Toggle("Launch at login", isOn: $coordinator.launchAtLogin)
       Divider()
       Button("Quit Music Display") { NSApplication.shared.terminate(nil) }

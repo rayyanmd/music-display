@@ -88,6 +88,15 @@ A music-note icon appears in the menu bar. Its menu shows the connection state a
 ### 3. Play something
 Start Spotify. The display picks up the track within a moment. Tap ⏮ ⏯ ⏭ to control Spotify, and tap the album art to show the lyrics.
 
+### Spotify Web API (spotatui and other devices)
+By default the helper reads the Spotify desktop app. To also show playback from spotatui, your phone or any other Spotify Connect device, switch the menu's **Source** to **Spotify Web API**. This needs a one-time setup, and Spotify Premium for the ⏮ ⏯ ⏭ buttons to control playback.
+
+1. In the [Spotify developer dashboard](https://developer.spotify.com/dashboard), create an app. Add `http://127.0.0.1:8899/callback` as a **Redirect URI** and select **Web API**.
+2. Copy the app's **Client ID**. In the menu, choose **Set Spotify Client ID…** and paste it.
+3. Choose **Sign in to Spotify…**. Your browser opens Spotify's consent page. Approve it and the page says you can close the tab. The menu then shows "Web API: signed in".
+
+Whatever your account is playing on any device now shows on the display, including playback from your phone, and the buttons control that device. The helper stays signed in across restarts. Use **Sign out** to forget the sign-in. Switch **Source** back to **Spotify app** at any time.
+
 ## Testing
 ```sh
 cd firmware && pio test -e native        # Unity tests for lib/core, run under ASan/UBSan
