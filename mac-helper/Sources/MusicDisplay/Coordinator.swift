@@ -78,6 +78,10 @@ import ServiceManagement
           self.webSource.stop()
           self.webSource.start()  // poll right away instead of waiting out a back-off
         }
+        if new != .signedIn, previous == .signedIn, self.source == .webapi {
+          self.webSource.stop()  // stop polling; don't leave the last track as a ghost
+          self.spotifyChanged(nil)
+        }
         previous = new
       }
     }
