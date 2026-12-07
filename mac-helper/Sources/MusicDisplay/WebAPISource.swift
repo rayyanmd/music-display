@@ -24,6 +24,9 @@ import HelperCore
   func stop() {
     loop?.cancel()
     loop = nil
+    // Forget the last snapshot so a restart re-publishes an identical (e.g. paused) one.
+    last = nil
+    schedule = PollSchedule()
   }
 
   func send(_ c: DisplayCommand) {
@@ -69,6 +72,7 @@ import HelperCore
   private func poll() async -> TimeInterval {
     for attempt in 0..<2 {
       guard let token = await auth.accessToken() else {
+        if auth.state == .signedIn { onOnline?(false) }  // refresh failing while "signed in"
         return schedule.failure(retryAfter: nil)
       }
       var req = URLRequest(

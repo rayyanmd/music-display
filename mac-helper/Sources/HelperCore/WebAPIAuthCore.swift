@@ -85,4 +85,17 @@ public enum TokenParse {
     let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     return obj?["error"] as? String == "invalid_grant"
   }
+
+  /// The refresh token (or client registration) is unusable: only a fresh sign-in can fix it.
+  public static func needsReauth(_ data: Data) -> Bool {
+    let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    let e = obj?["error"] as? String
+    return e == "invalid_grant" || e == "invalid_client"
+  }
+
+  /// "error: error_description" for logging; never includes any other field (tokens).
+  public static func errorFields(_ data: Data) -> String {
+    guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return "" }
+    return [obj["error"] as? String, obj["error_description"] as? String].compactMap { $0 }.joined(separator: ": ")
+  }
 }

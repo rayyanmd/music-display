@@ -17,10 +17,10 @@ struct MusicDisplayApp: App {
       .pickerStyle(.menu)
       if coordinator.source == .webapi {
         Text(coordinator.webStatus)
-        Button(coordinator.authState == .signedIn ? "Sign out" : "Sign in to Spotify…") {
+        Button(coordinator.authButtonTitle) {
           coordinator.signInOrOut()
         }
-        .disabled(coordinator.authState == .signingIn || coordinator.authState == .noClientId)
+        .disabled(coordinator.authState == .noClientId)
       }
       Button("Set Spotify Client ID…") { coordinator.promptClientId() }
       Divider()

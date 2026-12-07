@@ -39,6 +39,16 @@ import Testing
   #expect(!TokenParse.isInvalidGrant(Data(#"{"error":"server_error"}"#.utf8)))
 }
 
+@Test func needsReauthCoversInvalidGrantAndInvalidClient() {
+  #expect(TokenParse.needsReauth(Data(#"{"error":"invalid_grant"}"#.utf8)))
+  #expect(TokenParse.needsReauth(Data(#"{"error":"invalid_client","error_description":"Invalid client"}"#.utf8)))
+  #expect(!TokenParse.needsReauth(Data(#"{"error":"server_error"}"#.utf8)))
+  #expect(!TokenParse.needsReauth(Data("not json".utf8)))
+  #expect(TokenParse.errorFields(Data(#"{"error":"invalid_client","error_description":"Invalid client","access_token":"SECRET"}"#.utf8))
+          == "invalid_client: Invalid client")
+  #expect(TokenParse.errorFields(Data("junk".utf8)) == "")
+}
+
 @Test func tokenFormEncodes() {
   #expect(String(decoding: WebAPIConfig.tokenForm([("redirect_uri", "http://127.0.0.1:8899/callback"), ("a", "b c")]), as: UTF8.self)
           == "redirect_uri=http%3A%2F%2F127.0.0.1%3A8899%2Fcallback&a=b%20c")

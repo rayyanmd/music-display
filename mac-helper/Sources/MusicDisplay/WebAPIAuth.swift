@@ -81,7 +81,7 @@ final class WebAPIAuth: ObservableObject {
     loopback = server
     guard await server.start(), gen == generation else {
       await server.cancel()
-      loopback = nil
+      if loopback === server { loopback = nil }
       NSLog("MusicDisplay: could not start the Spotify sign-in listener")
       if gen == generation { state = .signedOut }
       return
@@ -89,7 +89,7 @@ final class WebAPIAuth: ObservableObject {
     let waiting = Task { await server.waitForCallback(timeout: 300) }
     NSWorkspace.shared.open(url)
     let target = await waiting.value
-    if gen == generation { loopback = nil }
+    if loopback === server { loopback = nil }
 
     var code: String?
     if let target, case .code(let c) = WebAPIConfig.parseCallback(path: target, expectedState: oauthState) { code = c }
@@ -152,7 +152,7 @@ final class WebAPIAuth: ObservableObject {
       if state != .signingIn { state = .signedIn }
       return t.accessToken
     case .invalidGrant:
-      NSLog("MusicDisplay: Spotify refresh token rejected; sign-in needed")
+      NSLog("MusicDisplay: Spotify rejected the stored credentials; sign-in needed")
       Keychain.delete()
       cachedToken = nil
       expiry = .distantPast
@@ -175,9 +175,13 @@ final class WebAPIAuth: ObservableObject {
     req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
     req.httpBody = form
     guard let (data, resp) = try? await URLSession.shared.data(for: req),
-          let http = resp as? HTTPURLResponse else { return .failed }
+          let http = resp as? HTTPURLResponse else {
+      NSLog("MusicDisplay: Spotify token request failed: network error")
+      return .failed
+    }
     if http.statusCode == 200, let t = TokenParse.parse(data) { return .ok(t) }
-    if http.statusCode == 400, TokenParse.isInvalidGrant(data) { return .invalidGrant }
+    if (400..<500).contains(http.statusCode), TokenParse.needsReauth(data) { return .invalidGrant }
+    NSLog("MusicDisplay: Spotify token request failed: HTTP \(http.statusCode) \(TokenParse.errorFields(data))")
     return .failed
   }
 }

@@ -119,8 +119,16 @@ import ServiceManagement
     }
   }
 
+  var authButtonTitle: String {
+    switch authState {
+    case .signedIn: "Sign out"
+    case .signingIn: "Cancel sign-in"
+    default: "Sign in to Spotify…"
+    }
+  }
+
   func signInOrOut() {
-    if authState == .signedIn { auth.signOut() } else { Task { await auth.signIn() } }
+    if authState == .signedIn || authState == .signingIn { auth.signOut() } else { Task { await auth.signIn() } }
   }
 
   func promptClientId() {
