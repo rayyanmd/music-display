@@ -23,6 +23,7 @@ final class WebAPIAuth: ObservableObject {
   private var expiry = Date.distantPast
   private var refreshTask: Task<String?, Never>?
   private var loopback: LoopbackServer?
+  private var pendingCancel: Task<Void, Never>?  // signOut's listener teardown; signIn waits for it
   private var generation = 0  // bumped on sign-out so in-flight work is discarded
 
   init() {
@@ -46,7 +47,7 @@ final class WebAPIAuth: ObservableObject {
 
   func signOut() {
     generation += 1
-    loopback?.cancel()
+    if let old = loopback { pendingCancel = Task { await old.cancel() } }
     loopback = nil
     refreshTask?.cancel()
     refreshTask = nil
@@ -60,10 +61,17 @@ final class WebAPIAuth: ObservableObject {
     let id = clientId
     guard !id.isEmpty else { state = .noClientId; return }
     // A new sign-in supersedes any abandoned one: stop its listener and discard its result.
-    loopback?.cancel()
     generation += 1
-    state = .signingIn
     let gen = generation
+    refreshTask?.cancel()
+    refreshTask = nil
+    state = .signingIn
+    if let old = loopback {
+      loopback = nil
+      pendingCancel = Task { await old.cancel() }
+    }
+    await pendingCancel?.value  // wait until the old listener has released the port
+    guard gen == generation else { return }
 
     let verifier = PKCE.verifier()
     let oauthState = PKCE.verifier()
@@ -71,6 +79,13 @@ final class WebAPIAuth: ObservableObject {
 
     let server = LoopbackServer()
     loopback = server
+    guard await server.start(), gen == generation else {
+      await server.cancel()
+      loopback = nil
+      NSLog("MusicDisplay: could not start the Spotify sign-in listener")
+      if gen == generation { state = .signedOut }
+      return
+    }
     let waiting = Task { await server.waitForCallback(timeout: 300) }
     NSWorkspace.shared.open(url)
     let target = await waiting.value
