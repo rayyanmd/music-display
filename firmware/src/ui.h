@@ -13,6 +13,7 @@ class Ui {
   void render(const Snapshot& s, uint32_t nowMs);
   void flashButton(layout::Button b);
   void toggleView();
+  void setBattery(int pct) { batteryPct_ = pct; }  // -1 = unknown (icon hidden)
   layout::View view() const { return view_; }
 
  private:
@@ -29,6 +30,7 @@ class Ui {
   uint32_t flashUntilMs_ = 0;
   bool flashPending_ = false;
   layout::View view_ = layout::View::Main;
+  int batteryPct_ = -1;
   // lyrics screen
   uint32_t lyricsVersion_ = 0;
   int lyricCur_ = -2;            // -2 = not yet drawn for these lyrics
@@ -38,6 +40,7 @@ class Ui {
   std::vector<std::string> wrap_;  // current line wrapped to <= 2 rows
 
   void drawStatus(const Snapshot& s);
+  int drawBattery();  // top-right; returns the x where the battery readout starts
   void drawArt(const Snapshot& s);
   void drawText(const Snapshot& s, uint32_t nowMs);
   void drawProgress(const Snapshot& s);

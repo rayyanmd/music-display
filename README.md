@@ -38,6 +38,12 @@ Everything travels over **Bluetooth LE**, so the display needs no Wi-Fi and no S
 - **Several sources.** The display accepts up to 3 helpers at once and shows the one that most recently started playing, with a "● Mac" or "● Phone" badge. It avoids flicker when one device remote-controls the other through Spotify Connect.
 - **Lyrics** from [LRCLIB](https://lrclib.net), free and with no key. Tap the art to open the lyrics screen. Synced lyrics highlight line by line, and untimed lyrics scroll with the song. The lyrics catch up within about 2 s after a seek.
 - **Works offline.** Lyrics need internet on the Mac. Everything else works with no network at all.
+- **Battery and power button.** A battery icon with a percentage sits at the top right. To turn the display off, hold **BOOT** for 2 s. To turn it on again, hold BOOT for 1 s (pressing RESET also turns it on). If the battery runs flat on battery power, the display shows "Battery low" and switches itself off. It stays on while USB is charging a flat battery.
+
+### Power notes
+The board has no real power switch. "Off" is ESP32-S3 deep sleep, with the LCD, backlight, touch controller and speaker amp all shut down. That draws well under 1 mA, compared with roughly 150 mA when the display is on. The always-powered WS2812 LED and the battery-sense divider still draw a little, so a battery left in for weeks will slowly drain. For storage, unplug the battery or fit an inline switch on its lead.
+
+Don't use BOOT + RESET as an off switch. That combination starts the ROM download mode, which leaves the chip running with the screen dark, so the battery drains in a few hours.
 
 ## Hardware
 [LCDwiki 2.8" ESP32-S3 Display](https://lcdwiki.com/2.8inch_ESP32-S3_Display) **ES3C28P** (the touch version):

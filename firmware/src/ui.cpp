@@ -1,5 +1,6 @@
 #include "ui.h"
 #include "lyrics.h"
+#include <cstdio>
 
 using namespace layout;
 
@@ -21,6 +22,8 @@ constexpr uint32_t kSlideMs = 150;
 constexpr int kRowSmall = 20;              // row height for 12 px lines
 constexpr int kRowBig = 22;                // row height for 16 px current line
 constexpr int kPlainVisible = 6;
+constexpr uint16_t kWarn = 0xFD20;     // amber
+constexpr uint16_t kLow = 0xF8A2;      // red
 
 const char* lineOrNote(const std::string& t) { return t.empty() ? "\u266A" : t.c_str(); }
 
@@ -80,6 +83,7 @@ void Ui::render(const Snapshot& s, uint32_t nowMs) {
     drawProgress(s);
     drawButtons(s, nowMs, kPrev, kPlay, kNext);
   }
+  if (!s.hasActive) drawBattery();  // the other views draw it inside drawStatus
   frame_.pushSprite(tft_, 0, 0);
 }
 
@@ -89,7 +93,28 @@ void Ui::drawStatus(const Snapshot& s) {
   frame_.fillCircle(12, kStatus.h / 2, 4, kAccent);
   frame_.setTextColor(kAccent, kBg);
   frame_.drawString(sourceLabel(s.source), 22, kStatus.h / 2);
-  for (int i = 0; i < s.connected; i++) frame_.fillCircle(kScreenW - 10 - i * 10, kStatus.h / 2, 3, kDim);
+  int right = drawBattery();
+  for (int i = 0; i < s.connected; i++) frame_.fillCircle(right - 10 - i * 10, kStatus.h / 2, 3, kDim);
+}
+
+int Ui::drawBattery() {
+  if (batteryPct_ < 0) return kScreenW;
+  const int bw = 22, bh = 11;
+  const int bx = kScreenW - 8 - 2 - bw;  // 2 px for the terminal nub
+  const int by = (kStatus.h - bh) / 2;
+  uint16_t c = batteryPct_ <= 10 ? kLow : batteryPct_ <= 20 ? kWarn : kFg;
+  frame_.drawRoundRect(bx, by, bw, bh, 2, c);
+  frame_.fillRect(bx + bw, by + 3, 2, bh - 6, c);
+  int fill = (bw - 4) * batteryPct_ / 100;
+  if (fill < 1 && batteryPct_ > 0) fill = 1;
+  if (fill > 0) frame_.fillRect(bx + 2, by + 2, fill, bh - 4, batteryPct_ <= 20 ? c : kAccent);
+  char buf[8];
+  snprintf(buf, sizeof buf, "%d%%", batteryPct_);
+  frame_.setFont(kFontBody);
+  frame_.setTextDatum(lgfx::middle_right);
+  frame_.setTextColor(c, kBg);
+  frame_.drawString(buf, bx - 4, kStatus.h / 2);
+  return bx - 4 - frame_.textWidth(buf);
 }
 
 void Ui::drawArt(const Snapshot& s) {
@@ -239,7 +264,8 @@ void Ui::drawLyricsView(const Snapshot& s, uint32_t nowMs) {
     frame_.setFont(kFontBody);
     frame_.setTextDatum(lgfx::middle_right);
     frame_.setTextColor(kDimmer);
-    frame_.drawString("unsynced", kScreenW - 14 - s.connected * 10, kStatus.h / 2);
+    int right = batteryPct_ < 0 ? kScreenW : kScreenW - 8 - 24 - 4 - frame_.textWidth("100%");
+    frame_.drawString("unsynced", right - 14 - s.connected * 10, kStatus.h / 2);
   }
 
   frame_.setClipRect(kLyrics.x, kLyrics.y, kLyrics.w, kLyrics.h);
