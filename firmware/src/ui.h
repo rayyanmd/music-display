@@ -1,4 +1,4 @@
-// LovyanGFX rendering of a NowPlaying Snapshot (320x240 landscape).
+// LovyanGFX rendering of a NowPlaying Snapshot (240x320 portrait).
 #pragma once
 #include "LGFX_ES3C28P.hpp"
 #include "layout.h"
@@ -51,5 +51,7 @@ class Ui {
   void drawCentered(const char* msg, const lgfx::IFont* font, uint16_t color);
   std::vector<std::string> wrapText(const std::string& text, const lgfx::IFont* font, int width, int maxRows);
   void drawIdle(const Snapshot& s);
-  void marquee(const std::string& text, const Rect& r, const lgfx::IFont* font, uint16_t color, uint32_t elapsedMs);
+  // Scrolls text wider than r; text that fits is drawn left-aligned, or centred when `center`.
+  void marquee(const std::string& text, const Rect& r, const lgfx::IFont* font, uint16_t color, uint32_t elapsedMs,
+               bool center = false);
 };

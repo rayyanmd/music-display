@@ -21,7 +21,7 @@ constexpr uint32_t kLyricsWaitMs = 10000;   // "Looking for lyrics…" before gi
 constexpr uint32_t kSlideMs = 150;
 constexpr int kRowSmall = 20;              // row height for 12 px lines
 constexpr int kRowBig = 22;                // row height for 16 px current line
-constexpr int kPlainVisible = 6;
+constexpr int kPlainVisible = 9;
 constexpr uint16_t kWarn = 0xFD20;     // amber
 constexpr uint16_t kLow = 0xF8A2;      // red
 
@@ -139,12 +139,13 @@ void Ui::drawArt(const Snapshot& s) {
   art_.pushSprite(&frame_, kArt.x, kArt.y);
 }
 
-void Ui::marquee(const std::string& text, const Rect& r, const lgfx::IFont* font, uint16_t color, uint32_t elapsedMs) {
+void Ui::marquee(const std::string& text, const Rect& r, const lgfx::IFont* font, uint16_t color, uint32_t elapsedMs,
+                 bool center) {
   frame_.setFont(font);
   frame_.setTextDatum(lgfx::top_left);
   frame_.setTextColor(color);
   int tw = frame_.textWidth(text.c_str());
-  int off = 0;
+  int off = (center && tw <= r.w) ? -(r.w - tw) / 2 : 0;
   if (tw > r.w) {
     int travel = tw - r.w;
     uint32_t scrollMs = (uint32_t)(travel * 1000 / kMarqueePxPerS);
@@ -161,9 +162,9 @@ void Ui::marquee(const std::string& text, const Rect& r, const lgfx::IFont* font
 
 void Ui::drawText(const Snapshot& s, uint32_t nowMs) {
   uint32_t el = nowMs - trackSinceMs_;
-  marquee(s.track.title.empty() ? std::string("—") : s.track.title, kTitle, kFontTitle, kFg, el);
-  marquee(s.track.artist, kArtist, kFontBody, kDim, el);
-  marquee(s.track.album, kAlbum, kFontBody, kDim, el);
+  marquee(s.track.title.empty() ? std::string("—") : s.track.title, kTitle, kFontTitle, kFg, el, true);
+  marquee(s.track.artist, kArtist, kFontBody, kDim, el, true);
+  marquee(s.track.album, kAlbum, kFontBody, kDim, el, true);
 }
 
 void Ui::drawProgress(const Snapshot& s) {
@@ -338,7 +339,7 @@ void Ui::drawSynced(const Snapshot& s, uint32_t nowMs) {
   y += 4;
   // next lines
   frame_.setFont(kFontBody);
-  for (int k = 1; k <= 3; k++) {
+  for (int k = 1; y + kRowSmall <= kLyrics.y + kLyrics.h; k++) {  // fill the rest of the lyrics area
     int i = cur + k;
     if (i < 0 || i >= (int)lines.size()) break;
     frame_.setTextColor(k == 1 ? kDim : kDimmer);

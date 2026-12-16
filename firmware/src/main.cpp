@@ -1,4 +1,4 @@
-// Now-playing display firmware for the LCDwiki ES3C28P (ESP32-S3, 2.8" 320x240).
+// Now-playing display firmware for the LCDwiki ES3C28P (ESP32-S3, 2.8" 240x320 portrait).
 #include <Arduino.h>
 #include <mutex>
 #include "LGFX_ES3C28P.hpp"
@@ -102,7 +102,7 @@ void setup() {
   digitalWrite(PIN_AUDIO_EN, HIGH);
   Serial.begin(115200);
   tft.init();
-  tft.setRotation(1);
+  tft.setRotation(2);  // portrait (rotation 0 is portrait upside down)
   tft.setBrightness(255);
   ui.begin(tft);
 #if DEMO

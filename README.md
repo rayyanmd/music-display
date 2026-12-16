@@ -48,7 +48,7 @@ Don't use BOOT + RESET as an off switch. That combination starts the ROM downloa
 ## Hardware
 [LCDwiki 2.8" ESP32-S3 Display](https://lcdwiki.com/2.8inch_ESP32-S3_Display) **ES3C28P** (the touch version):
 - ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM)
-- ILI9341V 320×240 IPS panel over SPI
+- ILI9341V 240×320 IPS panel over SPI, used in portrait
 - FT6336 capacitive touch
 - native USB, which shows up on macOS as `/dev/cu.usbmodem*`
 
