@@ -1,4 +1,4 @@
-// Screen geometry (320x240 landscape), hit-testing and text helpers. Hardware-free.
+// Screen geometry (240x320 portrait), hit-testing and text helpers. Hardware-free.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -9,27 +9,27 @@ struct Rect {
 };
 
 namespace layout {
-constexpr int kScreenW = 320, kScreenH = 240;
-constexpr Rect kStatus{0, 0, 320, 20};
-constexpr Rect kArt{8, 24, 160, 160};
-constexpr Rect kTitle{178, 28, 134, 20};
-constexpr Rect kArtist{178, 52, 134, 16};
-constexpr Rect kAlbum{178, 70, 134, 16};
-constexpr Rect kProgress{178, 140, 134, 6};
-constexpr Rect kTimes{178, 150, 134, 14};
-constexpr Rect kPrev{178, 176, 40, 48};
-constexpr Rect kPlay{225, 176, 40, 48};
-constexpr Rect kNext{272, 176, 40, 48};
+constexpr int kScreenW = 240, kScreenH = 320;
+constexpr Rect kStatus{0, 0, 240, 20};
+constexpr Rect kArt{40, 26, 160, 160};  // the helper sends 160x160 art
+constexpr Rect kTitle{12, 194, 216, 20};
+constexpr Rect kArtist{12, 215, 216, 16};
+constexpr Rect kAlbum{12, 232, 216, 16};
+constexpr Rect kProgress{12, 256, 216, 6};
+constexpr Rect kTimes{12, 265, 216, 14};
+constexpr Rect kPrev{50, 280, 40, 40};
+constexpr Rect kPlay{100, 280, 40, 40};
+constexpr Rect kNext{150, 280, 40, 40};
 constexpr int kTouchSlop = 6;
 
 // Lyrics view
-constexpr Rect kLyrics{8, 24, 304, 138};
-constexpr Rect kLProgress{8, 168, 304, 4};
-constexpr Rect kLInfo{8, 178, 160, 14};
-constexpr Rect kLTimes{8, 196, 160, 14};
-constexpr Rect kLPrev{178, 190, 40, 36};
-constexpr Rect kLPlay{225, 190, 40, 36};
-constexpr Rect kLNext{272, 190, 40, 36};
+constexpr Rect kLyrics{8, 24, 224, 208};
+constexpr Rect kLProgress{8, 238, 224, 4};
+constexpr Rect kLInfo{8, 248, 224, 14};
+constexpr Rect kLTimes{8, 265, 224, 14};
+constexpr Rect kLPrev{50, 282, 40, 36};
+constexpr Rect kLPlay{100, 282, 40, 36};
+constexpr Rect kLNext{150, 282, 40, 36};
 
 enum class Button { None, Prev, PlayPause, Next };
 enum class View { Main, Lyrics };

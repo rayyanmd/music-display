@@ -1,10 +1,12 @@
-// Now-playing display firmware for the LCDwiki ES3C28P (ESP32-S3, 2.8" 320x240).
+// Now-playing display firmware for the LCDwiki ES3C28P (ESP32-S3, 2.8" 240x320 portrait).
 #include <Arduino.h>
 #include <mutex>
 #include "LGFX_ES3C28P.hpp"
 #include "layout.h"
 #include "now_playing.h"
 #include "tap_detector.h"
+#include "battery.h"
+#include "power.h"
 #include "ble_service.h"
 #include "ui.h"
 #if DEMO
@@ -58,6 +60,35 @@ static void loadDemo() {
 }
 #endif
 
+static BatteryMeter batteryMeter;
+
+// Long-press BOOT = power off. Ignored until BOOT has been seen released once, so the hold that
+// woke the board doesn't immediately turn it off again.
+static void pollPowerKey(uint32_t now) {
+  static HoldDetector hold;
+  static bool armed = false;
+  bool down = digitalRead(power::kPinBoot) == LOW;
+  if (!down) armed = true;
+  if (armed && hold.update(down, now)) power::powerOff(tft, "Powering off");
+}
+
+static void pollBattery(uint32_t now) {
+  static uint32_t lastMs = 0;
+  static int lastPct = -2;
+  if (lastPct != -2 && now - lastMs < 1000) return;
+  lastMs = now;
+  batteryMeter.update(power::readBatteryMv(), now);
+  int pct = batteryMeter.percent();
+  if (pct != lastPct) {
+    lastPct = pct;
+    ui.setBattery(pct);
+#if !DEMO
+    ble.setBatteryPct(pct < 0 ? 0xFF : (uint8_t)pct);
+#endif
+  }
+  if (batteryMeter.shouldPowerOff(now)) power::powerOff(tft, "Battery low - please charge");
+}
+
 static layout::Action pollTap(uint32_t now) {
   static TapDetector tap;
   int32_t x, y;
@@ -66,11 +97,12 @@ static layout::Action pollTap(uint32_t now) {
 }
 
 void setup() {
+  power::onBoot();  // after a wake from sleep, returns only if BOOT was held
   pinMode(PIN_AUDIO_EN, OUTPUT);
   digitalWrite(PIN_AUDIO_EN, HIGH);
   Serial.begin(115200);
   tft.init();
-  tft.setRotation(1);
+  tft.setRotation(2);  // portrait (rotation 0 is portrait upside down)
   tft.setBrightness(255);
   ui.begin(tft);
 #if DEMO
@@ -90,6 +122,8 @@ static proto::Cmd toCmd(layout::Button b) {
 
 void loop() {
   uint32_t now = millis();
+  pollPowerKey(now);
+  pollBattery(now);
   layout::Action a = pollTap(now);
   if (a == layout::Action::ToggleView) {
     bool active;
